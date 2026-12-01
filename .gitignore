@@ -1,0 +1,6 @@
+target/ 
+node_modules/ 
+.env 
+.idea/ 
+*.log 
+__pycache__/ 
