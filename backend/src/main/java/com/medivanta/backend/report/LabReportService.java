@@ -30,6 +30,7 @@ public class LabReportService {
     private final FileStorageService fileStorageService;
     private final PdfTextExtractor pdfTextExtractor;
     private final AbnormalValueAnalyzer analyzer;
+    private final ReportSummarizer summarizer;
     private final AuditService auditService;
 
     @Transactional
@@ -56,7 +57,8 @@ public class LabReportService {
 
         auditService.log(authentication, "UPLOAD_LAB_REPORT", "LAB_REPORT", patientId);
 
-        return LabReportResponse.from(saved, analyzer.analyze(text));
+        List<LabFinding> findings = analyzer.analyze(text);
+        return LabReportResponse.from(saved, summarizer.explain(findings), summarizer.summarize(findings));
     }
 
     @Transactional
@@ -69,7 +71,10 @@ public class LabReportService {
 
         return reportRepository.findByPatientIdOrderByUploadedAtDesc(patientId)
                 .stream()
-                .map(report -> LabReportResponse.from(report, analyzer.analyze(report.getExtractedText())))
+                .map(report -> {
+                    List<LabFinding> findings = analyzer.analyze(report.getExtractedText());
+                    return LabReportResponse.from(report, summarizer.explain(findings), summarizer.summarize(findings));
+                })
                 .toList();
     }
 

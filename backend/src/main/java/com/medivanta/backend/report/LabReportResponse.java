@@ -13,7 +13,8 @@ public record LabReportResponse(
         String uploadedByName,
         Instant uploadedAt,
         boolean textExtracted,
-        List<LabFinding> findings,
+        String summary,
+        List<ExplainedFinding> findings,
         String disclaimer
 ) {
 
@@ -21,7 +22,9 @@ public record LabReportResponse(
             "For education and research only. This is not a medical diagnosis. "
                     + "Reference ranges are general; please consult a doctor.";
 
-    public static LabReportResponse from(LabReport report, List<LabFinding> findings) {
+    public static LabReportResponse from(LabReport report,
+                                         List<ExplainedFinding> findings,
+                                         String summary) {
         boolean hasText = report.getExtractedText() != null && !report.getExtractedText().isBlank();
 
         return new LabReportResponse(
@@ -33,6 +36,7 @@ public record LabReportResponse(
                 report.getUploadedBy().getFullName(),
                 report.getUploadedAt(),
                 hasText,
+                summary,
                 findings,
                 DISCLAIMER
         );
