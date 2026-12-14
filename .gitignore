@@ -6,3 +6,6 @@ node_modules/
 __pycache__/ 
 .vscode/
 uploads/
+.venv/
+ml-service/data/
+ml-service/models/
