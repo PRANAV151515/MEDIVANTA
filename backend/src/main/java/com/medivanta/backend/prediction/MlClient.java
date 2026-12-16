@@ -49,4 +49,19 @@ public class MlClient {
                     "The prediction service returned an unexpected response");
         }
     }
+    
+    public ModelMetricsResponse getHeartMetrics() {
+        try {
+            return restClient.get()
+                    .uri("/model/heart/metrics")
+                    .retrieve()
+                    .body(ModelMetricsResponse.class);
+            } catch (ResourceAccessException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "The prediction service is not reachable right now");
+            } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "The prediction service returned an unexpected response");
+        }
+    }
 }

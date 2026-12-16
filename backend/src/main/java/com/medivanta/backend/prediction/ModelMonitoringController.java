@@ -1,0 +1,26 @@
+package com.medivanta.backend.prediction;
+
+import com.medivanta.backend.audit.AuditService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/admin/models")
+@RequiredArgsConstructor
+public class ModelMonitoringController {
+
+    private final MlClient mlClient;
+    private final AuditService auditService;
+
+    @GetMapping("/heart/metrics")
+    public ModelMetricsResponse heartMetrics(Authentication authentication) {
+        ModelMetricsResponse metrics = mlClient.getHeartMetrics();
+
+        auditService.log(authentication, "VIEW_MODEL_METRICS", "MODEL", null);
+
+        return metrics;
+    }
+}
