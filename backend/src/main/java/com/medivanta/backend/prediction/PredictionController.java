@@ -24,4 +24,11 @@ public class PredictionController {
                                    @Valid @RequestBody HeartRiskRequest request) {
         return predictionService.estimateHeart(authentication, patientId, request);
     }
+
+    @PostMapping("/diabetes")
+    public HeartRiskResponse diabetes(Authentication authentication,
+                                      @PathVariable UUID patientId,
+                                      @Valid @RequestBody DiabetesRiskRequest request) {
+        return predictionService.estimateDiabetes(authentication, patientId, request);
+    }
 }

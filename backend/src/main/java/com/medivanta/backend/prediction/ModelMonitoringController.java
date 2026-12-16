@@ -18,9 +18,14 @@ public class ModelMonitoringController {
     @GetMapping("/heart/metrics")
     public ModelMetricsResponse heartMetrics(Authentication authentication) {
         ModelMetricsResponse metrics = mlClient.getHeartMetrics();
-
         auditService.log(authentication, "VIEW_MODEL_METRICS", "MODEL", null);
+        return metrics;
+    }
 
+    @GetMapping("/diabetes/metrics")
+    public ModelMetricsResponse diabetesMetrics(Authentication authentication) {
+        ModelMetricsResponse metrics = mlClient.getDiabetesMetrics();
+        auditService.log(authentication, "VIEW_MODEL_METRICS", "MODEL", null);
         return metrics;
     }
 }

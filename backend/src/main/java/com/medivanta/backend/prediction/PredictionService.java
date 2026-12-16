@@ -30,6 +30,29 @@ public class PredictionService {
     public HeartRiskResponse estimateHeart(Authentication authentication,
                                            UUID patientId,
                                            HeartRiskRequest request) {
+        checkAccess(authentication, patientId);
+
+        HeartRiskResponse response = mlClient.predictHeart(request);
+
+        auditService.log(authentication, "REQUEST_HEART_RISK_ESTIMATE", "PREDICTION", patientId);
+
+        return response;
+    }
+
+    @Transactional
+    public HeartRiskResponse estimateDiabetes(Authentication authentication,
+                                              UUID patientId,
+                                              DiabetesRiskRequest request) {
+        checkAccess(authentication, patientId);
+
+        HeartRiskResponse response = mlClient.predictDiabetes(request);
+
+        auditService.log(authentication, "REQUEST_DIABETES_RISK_ESTIMATE", "PREDICTION", patientId);
+
+        return response;
+    }
+
+    private void checkAccess(Authentication authentication, UUID patientId) {
         User user = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
@@ -44,11 +67,5 @@ public class PredictionService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "You are not allowed to request estimates for this patient");
         }
-
-        HeartRiskResponse response = mlClient.predictHeart(request);
-
-        auditService.log(authentication, "REQUEST_HEART_RISK_ESTIMATE", "PREDICTION", patientId);
-
-        return response;
     }
 }

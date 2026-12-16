@@ -79,6 +79,9 @@ def base_value() -> float:
 
 
 app = FastAPI(title="MEDIVANTA ML service", version="0.1.0")
+from diabetes_api import router as diabetes_router
+
+app.include_router(diabetes_router)
 
 
 @app.get("/health")

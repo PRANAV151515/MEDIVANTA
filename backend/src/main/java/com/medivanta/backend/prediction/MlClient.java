@@ -30,11 +30,27 @@ public class MlClient {
     }
 
     public HeartRiskResponse predictHeart(HeartRiskRequest request) {
+        return post("/predict/heart", request);
+    }
+
+    public HeartRiskResponse predictDiabetes(DiabetesRiskRequest request) {
+        return post("/predict/diabetes", request);
+    }
+
+    public ModelMetricsResponse getHeartMetrics() {
+        return get("/model/heart/metrics");
+    }
+
+    public ModelMetricsResponse getDiabetesMetrics() {
+        return get("/model/diabetes/metrics");
+    }
+
+    private HeartRiskResponse post(String uri, Object body) {
         try {
             return restClient.post()
-                    .uri("/predict/heart")
+                    .uri(uri)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
+                    .body(body)
                     .retrieve()
                     .onStatus(status -> status.value() == 422, (req, res) -> {
                         throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -49,17 +65,17 @@ public class MlClient {
                     "The prediction service returned an unexpected response");
         }
     }
-    
-    public ModelMetricsResponse getHeartMetrics() {
+
+    private ModelMetricsResponse get(String uri) {
         try {
             return restClient.get()
-                    .uri("/model/heart/metrics")
+                    .uri(uri)
                     .retrieve()
                     .body(ModelMetricsResponse.class);
-            } catch (ResourceAccessException e) {
+        } catch (ResourceAccessException e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "The prediction service is not reachable right now");
-            } catch (RestClientException e) {
+        } catch (RestClientException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "The prediction service returned an unexpected response");
         }
