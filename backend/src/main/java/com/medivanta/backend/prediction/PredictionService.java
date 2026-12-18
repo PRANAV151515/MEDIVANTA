@@ -52,12 +52,22 @@ public class PredictionService {
         return response;
     }
 
-    private void checkAccess(Authentication authentication, UUID patientId) {
-        User user = userRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    @Transactional
+    public HeartRiskResponse estimateParkinsons(Authentication authentication,
+                                                UUID patientId,
+                                                ParkinsonsRiskRequest request) {
+        checkDoctorAccess(authentication, patientId);
 
-        PatientProfile patient = patientRepository.findById(patientId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found"));
+        HeartRiskResponse response = mlClient.predictParkinsons(request);
+
+        auditService.log(authentication, "REQUEST_PARKINSONS_ESTIMATE", "PREDICTION", patientId);
+
+        return response;
+    }
+
+    private void checkAccess(Authentication authentication, UUID patientId) {
+        User user = findUser(authentication);
+        PatientProfile patient = findPatient(patientId);
 
         boolean isOwner = patient.getUser().getId().equals(user.getId());
         boolean isAssignedDoctor = user.getRole() == Role.DOCTOR
@@ -67,5 +77,28 @@ public class PredictionService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "You are not allowed to request estimates for this patient");
         }
+    }
+
+    private void checkDoctorAccess(Authentication authentication, UUID patientId) {
+        User user = findUser(authentication);
+        findPatient(patientId);
+
+        boolean isAssignedDoctor = user.getRole() == Role.DOCTOR
+                && assignmentRepository.existsByDoctorIdAndPatientId(user.getId(), patientId);
+
+        if (!isAssignedDoctor) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only the assigned doctor can request this estimate");
+        }
+    }
+
+    private User findUser(Authentication authentication) {
+        return userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    }
+
+    private PatientProfile findPatient(UUID patientId) {
+        return patientRepository.findById(patientId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found"));
     }
 }

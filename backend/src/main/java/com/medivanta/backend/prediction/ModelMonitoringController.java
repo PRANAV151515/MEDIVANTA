@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/admin/models")
 @RequiredArgsConstructor
@@ -25,6 +27,13 @@ public class ModelMonitoringController {
     @GetMapping("/diabetes/metrics")
     public ModelMetricsResponse diabetesMetrics(Authentication authentication) {
         ModelMetricsResponse metrics = mlClient.getDiabetesMetrics();
+        auditService.log(authentication, "VIEW_MODEL_METRICS", "MODEL", null);
+        return metrics;
+    }
+
+    @GetMapping("/parkinsons/metrics")
+    public Map<String, Object> parkinsonsMetrics(Authentication authentication) {
+        Map<String, Object> metrics = mlClient.getParkinsonsMetrics();
         auditService.log(authentication, "VIEW_MODEL_METRICS", "MODEL", null);
         return metrics;
     }

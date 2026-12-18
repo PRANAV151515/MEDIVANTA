@@ -83,6 +83,10 @@ from diabetes_api import router as diabetes_router
 
 app.include_router(diabetes_router)
 
+from parkinsons_api import router as parkinsons_router
+
+app.include_router(parkinsons_router)
+
 
 @app.get("/health")
 def health():

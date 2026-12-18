@@ -1,6 +1,7 @@
 package com.medivanta.backend.prediction;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -11,6 +12,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
+import java.util.Map;
 
 @Component
 public class MlClient {
@@ -37,12 +39,32 @@ public class MlClient {
         return post("/predict/diabetes", request);
     }
 
+    public HeartRiskResponse predictParkinsons(ParkinsonsRiskRequest request) {
+        return post("/predict/parkinsons", request);
+    }
+
     public ModelMetricsResponse getHeartMetrics() {
         return get("/model/heart/metrics");
     }
 
     public ModelMetricsResponse getDiabetesMetrics() {
         return get("/model/diabetes/metrics");
+    }
+
+    public Map<String, Object> getParkinsonsMetrics() {
+        try {
+            return restClient.get()
+                    .uri("/model/parkinsons/metrics")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<Map<String, Object>>() {
+                    });
+        } catch (ResourceAccessException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "The prediction service is not reachable right now");
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "The prediction service returned an unexpected response");
+        }
     }
 
     private HeartRiskResponse post(String uri, Object body) {
