@@ -1,4 +1,74 @@
-# MEDIVANTA 
-Healthcare Intelligence System 
- 
-Disclaimer: AI predictions are for research and education only, not medical diagnosis. 
+# MEDIVANTA
+
+AI-powered healthcare intelligence platform: a Java (Spring Boot) backend with role-based access, medical records, report analysis, and three explainable machine-learning models served from a separate Python service.
+
+> **Disclaimer:** For research and education only. Nothing here is a medical diagnosis. All patient data used during development is synthetic.
+
+## Status
+
+Built and tested:
+
+- JWT authentication, roles (PATIENT, DOCTOR, ADMIN), least-privilege access (admins cannot read medical content)
+- Patient profiles, medical records, doctor-patient assignments, doctor dashboard
+- PDF lab report upload with real-PDF signature check, text extraction, abnormal-value detection and plain-language explanations (rule-based, no AI)
+- Audit log of successful actions (who, what, which patient, when)
+- Three ML models (heart, diabetes, Parkinson's) with SHAP explanations, served by a FastAPI service and called from the Java backend
+- Admin-only model metrics endpoints
+
+Not built yet: appointments and prescriptions, analytics, Kafka and Redis, RAG assistant, multi-agent workflow, React frontend, Docker and CI, OCR for scanned PDFs, encryption of sensitive fields, rate limiting.
+
+## Architecture
+
+Spring Boot backend (port 8080) with PostgreSQL, and a FastAPI ML service (port 8000). The backend checks the caller's identity and permission first, then calls the ML service, and writes an audit entry.
+
+## Models and honest results
+
+All models are Random Forests with SHAP explanations. They were trained on small public datasets. Numbers come from `ml-service/train_*.py` and are stored in `ml-service/models/*_metrics.json`.
+
+| Model | Data | Honest result | Main caveat |
+|---|---|---|---|
+| Heart | UCI Heart Disease, 303 patients, label = blockage found or not | 5-fold CV AUC 0.887 (Random Forest) vs 0.896 (Logistic Regression) | Small data, and the difference between the two models is within noise |
+| Diabetes | UCI Early Stage Diabetes Risk Prediction, 519 adults, symptom questionnaire | 5-fold CV AUC 0.989 (Random Forest) vs 0.972 (Logistic Regression) | Collected at one diabetes hospital, so it is not representative of the general population |
+| Parkinson's | UCI Parkinsons, 195 voice recordings, 32 subject IDs | AUC 0.713 to 0.863 (mean 0.796) when people are kept separate between train and test | Only 8 healthy subjects, healthy recordings recognised only 29% to 48% of the time |
+
+## Known limitations
+
+**General**
+
+- None of these models is a clinical tool or a calibrated risk score. An estimate of 0.98 does not mean a 98% chance of disease.
+- The datasets are small, so every number has wide uncertainty.
+- "Model monitoring" currently means training-time metrics shown to admins. Drift monitoring on live predictions is not implemented.
+
+**Heart**
+
+- The label is "blockage found during cardiac testing", not 10-year cardiovascular risk. The patients were already being tested, so age, cholesterol and blood pressure showed little influence, while test results dominated.
+- Chest pain type 4 raised the estimate, which looks counter-intuitive. SHAP shows what the model learned, not what is medically true.
+- The test split has only 61 patients, so test-set numbers are noisy. Cross-validated numbers are more trustworthy.
+
+**Diabetes**
+
+- About 61% of the data is positive, so always answering "positive" would already be right about 61% of the time.
+- The model learned that being male lowered the estimate and absence of hair loss raised it. These are likely artefacts of this small sample, not medical facts.
+- Diabetes is confirmed only by blood tests.
+
+**Parkinson's**
+
+- Each person has about six recordings. A random split put the same person in both train and test, and gave an inflated AUC of 0.939. Splitting by person gave 0.806 for the same seed, and 0.713 to 0.863 across five repeats.
+- The UCI description mentions 31 subjects, while the file contains 32 distinct subject IDs. The reason is unknown, so the 32 in the file are used.
+- The 22 inputs are voice measurements produced by acoustic-analysis software. Patients cannot enter them, so only the assigned doctor can request this estimate.
+
+## Data sources and licenses
+
+All datasets are from the UCI Machine Learning Repository under CC BY 4.0. Credit is required.
+
+- Heart Disease: https://archive.ics.uci.edu/dataset/45/heart-disease
+- Early Stage Diabetes Risk Prediction: https://archive.ics.uci.edu/dataset/529
+- Parkinsons: Little, M. (2007). Parkinsons [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C59C74
+
+Dataset files and trained model files are not committed. Run the `download_*.py` and `train_*.py` scripts in `ml-service` to recreate them.
+
+## Running locally
+
+Backend: set `DB_PASSWORD` and `JWT_SECRET` as environment variables, then run `.\mvnw spring-boot:run` inside `backend`.
+
+ML service: create a virtual environment inside `ml-service`, install `requirements.txt`, run the download and train scripts, then `uvicorn main:app --port 8000`. 
