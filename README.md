@@ -14,8 +14,11 @@ Built and tested:
 - Audit log of successful actions (who, what, which patient, when)
 - Three ML models (heart, diabetes, Parkinson's) with SHAP explanations, served by a FastAPI service and called from the Java backend
 - Admin-only model metrics endpoints
+- Appointments: booking with overlap check, confirm, cancel, complete
+- Prescriptions written by the assigned doctor, visible to the patient and that doctor only
+- Follow-ups created by the assigned doctor, marked done by the patient or doctor
 
-Not built yet: appointments and prescriptions, analytics, Kafka and Redis, RAG assistant, multi-agent workflow, React frontend, Docker and CI, OCR for scanned PDFs, encryption of sensitive fields, rate limiting.
+Not built yet: analytics, Kafka and Redis, RAG assistant, multi-agent workflow, React frontend, Docker and CI, OCR for scanned PDFs, encryption of sensitive fields, rate limiting.
 
 ## Architecture
 
@@ -56,6 +59,14 @@ All models are Random Forests with SHAP explanations. They were trained on small
 - Each person has about six recordings. A random split put the same person in both train and test, and gave an inflated AUC of 0.939. Splitting by person gave 0.806 for the same seed, and 0.713 to 0.863 across five repeats.
 - The UCI description mentions 31 subjects, while the file contains 32 distinct subject IDs. The reason is unknown, so the 32 in the file are used.
 - The 22 inputs are voice measurements produced by acoustic-analysis software. Patients cannot enter them, so only the assigned doctor can request this estimate.
+
+**Appointments, prescriptions and follow-ups**
+
+- Double booking is possible: the overlap check reads first and writes later, so two simultaneous requests can both succeed. A database-level lock or constraint is planned.
+- A doctor can mark a future appointment as completed. There is no time check yet.
+- Prescriptions are free text written by the doctor. There is no drug database, no interaction or allergy check, and no dose validation.
+- Follow-ups have no reminders or notifications yet.
+- These features were verified manually through API calls. There are no automated tests yet.
 
 ## Data sources and licenses
 
