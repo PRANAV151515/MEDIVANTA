@@ -19,8 +19,9 @@ Built and tested:
 - Follow-ups created by the assigned doctor, marked done by the patient or doctor
 - Health trends: lab values over time per test, for the patient and the assigned doctor
 - Admin overview of record counts, with small counts hidden to reduce re-identification risk
+- Rate limiting (in-memory): login attempts per IP, failed logins per email with a 15-minute lock, registrations per IP, and per-user limits on ML estimates and report uploads
 
-Not built yet: Kafka and Redis, RAG assistant, multi-agent workflow, React frontend, Docker and CI, OCR for scanned PDFs, encryption of sensitive fields, rate limiting.
+Not built yet: Kafka and Redis, RAG assistant, multi-agent workflow, React frontend, Docker and CI, OCR for scanned PDFs, encryption of sensitive fields.
 
 ## Architecture
 
@@ -76,6 +77,15 @@ All models are Random Forests with SHAP explanations. They were trained on small
 - The admin overview counts records, not people. Counts from 1 to 4 are shown as "<5". This is a basic safeguard, not full anonymisation. Totals and sub-totals can still be compared to infer a hidden number, and there is no differential privacy.
 - These endpoints were checked manually through API calls. There are no automated tests yet.
 
+**Security (rate limiting)**
+
+- The limiter lives in the memory of a single server. A restart resets all counters, and two servers would each keep their own. A Redis-backed version is planned.
+- The client IP is taken from the connection address. Behind a proxy or load balancer every user would look like the same IP, so forwarded headers would need trusted handling.
+- The 15-minute lock after 5 failed logins can be abused to lock a known email address out of its own account. There is no captcha or alerting.
+- Blocked requests (HTTP 403 and 429) and failed logins are not written to the audit log, so brute-force attempts are not visible there yet. Only successful actions are logged.
+- Limits cover login, registration, ML estimates and report upload only. Other endpoints are unlimited.
+- Blocked requests still count towards the limit.
+- Checked manually through API calls. There are no automated tests yet.
 ## Data sources and licenses
 
 All datasets are from the UCI Machine Learning Repository under CC BY 4.0. Credit is required.

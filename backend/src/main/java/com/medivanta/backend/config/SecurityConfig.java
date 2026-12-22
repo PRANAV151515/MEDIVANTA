@@ -1,8 +1,11 @@
 package com.medivanta.backend.config;
 
+import com.medivanta.backend.security.ExpensiveEndpointRateLimitFilter;
 import com.medivanta.backend.security.JwtAuthenticationFilter;
 import com.medivanta.backend.security.JwtService;
+import com.medivanta.backend.security.RateLimiter;
 import com.medivanta.backend.user.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -39,11 +42,17 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                   JwtService jwtService,
-                                                   UserRepository userRepository) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            JwtService jwtService,
+            UserRepository userRepository,
+            RateLimiter rateLimiter,
+            @Value("${app.ratelimit.predictions-per-user-per-minute}") int predictionsPerMinute,
+            @Value("${app.ratelimit.uploads-per-user-per-hour}") int uploadsPerHour) throws Exception {
 
         JwtAuthenticationFilter jwtFilter = new JwtAuthenticationFilter(jwtService, userRepository);
+        ExpensiveEndpointRateLimitFilter limitFilter =
+                new ExpensiveEndpointRateLimitFilter(rateLimiter, predictionsPerMinute, uploadsPerHour);
 
         http
                 .csrf(csrf -> csrf.disable())
@@ -57,7 +66,8 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(limitFilter, JwtAuthenticationFilter.class);
 
         return http.build();
     }
