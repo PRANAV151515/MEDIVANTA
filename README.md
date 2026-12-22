@@ -17,8 +17,10 @@ Built and tested:
 - Appointments: booking with overlap check, confirm, cancel, complete
 - Prescriptions written by the assigned doctor, visible to the patient and that doctor only
 - Follow-ups created by the assigned doctor, marked done by the patient or doctor
+- Health trends: lab values over time per test, for the patient and the assigned doctor
+- Admin overview of record counts, with small counts hidden to reduce re-identification risk
 
-Not built yet: analytics, Kafka and Redis, RAG assistant, multi-agent workflow, React frontend, Docker and CI, OCR for scanned PDFs, encryption of sensitive fields, rate limiting.
+Not built yet: Kafka and Redis, RAG assistant, multi-agent workflow, React frontend, Docker and CI, OCR for scanned PDFs, encryption of sensitive fields, rate limiting.
 
 ## Architecture
 
@@ -67,6 +69,12 @@ All models are Random Forests with SHAP explanations. They were trained on small
 - Prescriptions are free text written by the doctor. There is no drug database, no interaction or allergy check, and no dose validation.
 - Follow-ups have no reminders or notifications yet.
 - These features were verified manually through API calls. There are no automated tests yet.
+
+**Analytics**
+
+- Health trends are built from the same rule-based text extraction as the report analysis, with general reference ranges. They show values over time, and "change from first" is just the last value minus the first, not a statistical trend. With one report there is no trend at all.
+- The admin overview counts records, not people. Counts from 1 to 4 are shown as "<5". This is a basic safeguard, not full anonymisation. Totals and sub-totals can still be compared to infer a hidden number, and there is no differential privacy.
+- These endpoints were checked manually through API calls. There are no automated tests yet.
 
 ## Data sources and licenses
 
