@@ -5,7 +5,7 @@ import com.medivanta.backend.user.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-
+import com.medivanta.backend.security.EncryptedStringConverter;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -39,7 +39,8 @@ public class Prescription {
     @Column(nullable = false)
     private int durationDays;
 
-    @Column(length = 1000)
+    @Convert(converter = EncryptedStringConverter.class)
+    @Column(columnDefinition = "TEXT")
     private String instructions;
 
     @Column(nullable = false, updatable = false)

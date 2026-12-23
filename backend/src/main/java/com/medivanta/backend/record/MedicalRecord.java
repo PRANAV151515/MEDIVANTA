@@ -5,7 +5,7 @@ import com.medivanta.backend.user.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-
+import com.medivanta.backend.security.EncryptedStringConverter;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -33,7 +33,8 @@ public class MedicalRecord {
     @Column(nullable = false)
     private String title;
 
-    @Column(length = 4000)
+    @Convert(converter = EncryptedStringConverter.class)
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     @Column(nullable = false, updatable = false)

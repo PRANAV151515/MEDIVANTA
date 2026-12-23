@@ -5,7 +5,7 @@ import com.medivanta.backend.user.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-
+import com.medivanta.backend.security.EncryptedStringConverter;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -39,6 +39,7 @@ public class LabReport {
     @Column(nullable = false)
     private long sizeBytes;
 
+    @Convert(converter = EncryptedStringConverter.class)
     @Column(columnDefinition = "TEXT")
     private String extractedText;
 

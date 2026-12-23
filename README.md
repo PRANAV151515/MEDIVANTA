@@ -20,6 +20,7 @@ Built and tested:
 - Health trends: lab values over time per test, for the patient and the assigned doctor
 - Admin overview of record counts, with small counts hidden to reduce re-identification risk
 - Rate limiting (in-memory): login attempts per IP, failed logins per email with a 15-minute lock, registrations per IP, and per-user limits on ML estimates and report uploads
+- Field-level encryption (AES-256-GCM) of six free-text fields: allergies, record notes, prescription instructions, extracted report text, appointment reason, follow-up note
 
 Not built yet: Kafka and Redis, RAG assistant, multi-agent workflow, React frontend, Docker and CI, OCR for scanned PDFs, encryption of sensitive fields.
 
@@ -86,6 +87,17 @@ All models are Random Forests with SHAP explanations. They were trained on small
 - Limits cover login, registration, ML estimates and report upload only. Other endpoints are unlimited.
 - Blocked requests still count towards the limit.
 - Checked manually through API calls. There are no automated tests yet.
+
+**Security (field encryption)**
+
+- Only six free-text fields are encrypted. Everything else is stored in plain text: names, emails, date of birth, gender, blood group, phone, medication name, dosage, frequency, record titles and types, report file names and status, and all timestamps. Medication names can themselves reveal a condition.
+- The key sits in an environment variable on the same machine as the database. This protects against someone reading a database copy, not against someone with access to the server. A real deployment would use a secret manager or KMS.
+- There is no key rotation yet. The `enc:v1:` prefix is there so a `v2` can be added later.
+- Rows written before encryption was added stay in plain text until they are saved again, and a one-time re-encryption script has not been written.
+- Encrypted fields cannot be searched or filtered in SQL.
+- Lab report text is decrypted every time reports or trends are listed, which is fine for now but would need caching at scale.
+- Checked manually by reading the stored values in PostgreSQL. There are no automated tests yet.
+
 ## Data sources and licenses
 
 All datasets are from the UCI Machine Learning Repository under CC BY 4.0. Credit is required.
@@ -98,6 +110,6 @@ Dataset files and trained model files are not committed. Run the `download_*.py`
 
 ## Running locally
 
-Backend: set `DB_PASSWORD` and `JWT_SECRET` as environment variables, then run `.\mvnw spring-boot:run` inside `backend`.
+Backend: set `DB_PASSWORD`, `JWT_SECRET` and `DATA_ENCRYPTION_KEY` as environment variables, then run `.\mvnw spring-boot:run` inside `backend`. `DATA_ENCRYPTION_KEY` must be 32 random bytes, Base64-encoded. Generate it once and keep it safe: if it is lost or changed, previously encrypted fields can no longer be read. The backend refuses to start without it.
 
 ML service: create a virtual environment inside `ml-service`, install `requirements.txt`, run the download and train scripts, then `uvicorn main:app --port 8000`. 

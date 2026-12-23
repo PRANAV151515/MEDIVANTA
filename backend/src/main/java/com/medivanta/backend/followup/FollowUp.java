@@ -5,7 +5,7 @@ import com.medivanta.backend.user.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-
+import com.medivanta.backend.security.EncryptedStringConverter;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -31,7 +31,8 @@ public class FollowUp {
     @Column(nullable = false)
     private LocalDate dueDate;
 
-    @Column(nullable = false, length = 500)
+    @Convert(converter = EncryptedStringConverter.class)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String note;
 
     @Enumerated(EnumType.STRING)

@@ -4,7 +4,7 @@ import com.medivanta.backend.user.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-
+import com.medivanta.backend.security.EncryptedStringConverter;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -31,7 +31,8 @@ public class PatientProfile {
 
     private String phone;
 
-    @Column(length = 1000)
+    @Convert(converter = EncryptedStringConverter.class)
+    @Column(columnDefinition = "TEXT")
     private String allergies;
 
     @Column(nullable = false, updatable = false)
