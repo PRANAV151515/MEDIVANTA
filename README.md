@@ -21,8 +21,10 @@ Built and tested:
 - Admin overview of record counts, with small counts hidden to reduce re-identification risk
 - Rate limiting (in-memory): login attempts per IP, failed logins per email with a 15-minute lock, registrations per IP, and per-user limits on ML estimates and report uploads
 - Field-level encryption (AES-256-GCM) of six free-text fields: allergies, record notes, prescription instructions, extracted report text, appointment reason, follow-up note
+- Admin directory views: doctors, patients, doctor-patient assignments, and a recent-activity view of the audit log (capped at 200 entries)
+- CORS restricted to configured frontend origins, and an endpoint for a patient to list their own assigned doctors
 
-Not built yet: Kafka and Redis, RAG assistant, multi-agent workflow, React frontend, Docker and CI, OCR for scanned PDFs, encryption of sensitive fields.
+Not built yet: Kafka, Redis, Docker and CI, RAG assistant, multi-agent workflow, OCR for scanned PDFs, automated tests. Docker Desktop could not run on the development machine (WSL 2 virtualization problem), so Kafka and Redis were left out and in-memory equivalents are used instead (rate limiter). These remain future work.
 
 ## Architecture
 
@@ -97,6 +99,13 @@ All models are Random Forests with SHAP explanations. They were trained on small
 - Encrypted fields cannot be searched or filtered in SQL.
 - Lab report text is decrypted every time reports or trends are listed, which is fine for now but would need caching at scale.
 - Checked manually by reading the stored values in PostgreSQL. There are no automated tests yet.
+
+**Admin views and CORS**
+
+- Admins can see patient and doctor names and emails (needed to assign doctors to patients), but no medical content. Names and emails are still personal data.
+- The audit log view shows only the most recent entries (up to 200), with no search or filter. Viewing the log is itself written to the log.
+- CORS only controls what browsers allow. It does not stop other clients such as curl, so authentication and role checks remain the real protection.
+- Checked manually through API calls. There are no automated tests yet.
 
 ## Data sources and licenses
 

@@ -9,5 +9,7 @@ public interface DoctorPatientAssignmentRepository extends JpaRepository<DoctorP
 
     List<DoctorPatientAssignment> findByDoctorId(UUID doctorId);
 
+    List<DoctorPatientAssignment> findByPatientId(UUID patientId);
+
     boolean existsByDoctorIdAndPatientId(UUID doctorId, UUID patientId);
 }
