@@ -23,6 +23,7 @@ Built and tested:
 - Field-level encryption (AES-256-GCM) of six free-text fields: allergies, record notes, prescription instructions, extracted report text, appointment reason, follow-up note
 - Admin directory views: doctors, patients, doctor-patient assignments, and a recent-activity view of the audit log (capped at 200 entries)
 - CORS restricted to configured frontend origins, and an endpoint for a patient to list their own assigned doctors
+- Web frontend (React, TypeScript, Tailwind): design system with light and dark mode, login and registration, session restore, and role-based routing to patient, doctor and admin areas. The feature screens (reports, estimates, appointments and so on) are still being built.
 
 Not built yet: Kafka, Redis, Docker and CI, RAG assistant, multi-agent workflow, OCR for scanned PDFs, automated tests. Docker Desktop could not run on the development machine (WSL 2 virtualization problem), so Kafka and Redis were left out and in-memory equivalents are used instead (rate limiter). These remain future work.
 
@@ -107,6 +108,14 @@ All models are Random Forests with SHAP explanations. They were trained on small
 - CORS only controls what browsers allow. It does not stop other clients such as curl, so authentication and role checks remain the real protection.
 - Checked manually through API calls. There are no automated tests yet.
 
+**Frontend**
+
+- The login token is kept in `sessionStorage`. It disappears when the tab closes, but any cross-site scripting flaw could read it. An httpOnly cookie would be safer.
+- Signing out only removes the token from the browser. The backend cannot revoke a JWT, so a copied token stays valid until it expires (60 minutes).
+- Route guards in the browser are a convenience, not security. Every endpoint is checked again by the backend.
+- The frontend shows its own plain messages for HTTP errors, because the backend does not return error bodies.
+- There are no automated frontend tests yet. Behaviour was checked manually in the browser.
+
 ## Data sources and licenses
 
 All datasets are from the UCI Machine Learning Repository under CC BY 4.0. Credit is required.
@@ -122,3 +131,5 @@ Dataset files and trained model files are not committed. Run the `download_*.py`
 Backend: set `DB_PASSWORD`, `JWT_SECRET` and `DATA_ENCRYPTION_KEY` as environment variables, then run `.\mvnw spring-boot:run` inside `backend`. `DATA_ENCRYPTION_KEY` must be 32 random bytes, Base64-encoded. Generate it once and keep it safe: if it is lost or changed, previously encrypted fields can no longer be read. The backend refuses to start without it.
 
 ML service: create a virtual environment inside `ml-service`, install `requirements.txt`, run the download and train scripts, then `uvicorn main:app --port 8000`. 
+
+Frontend: inside `frontend`, run `npm install` and then `npm run dev`. It opens on port 5173, which is the only origin the backend allows by default (`app.cors.allowed-origins`). The backend address can be changed with `VITE_API_URL`.
